@@ -1,10 +1,10 @@
-=== Slug-Free Permalinks ===
+=== Slug-Free Permalinks - Simple ID-Based URLs ===
 Contributors: cck23
 Tags: permalinks, slugs, custom post types, taxonomy, urls
 Requires at least: 5.8
-Tested up to: 6.9
+Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.4.5
+Stable tag: 1.4.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -32,9 +32,14 @@ Features:
 
 This plugin is focused on permalink structure only. It does not add content features or front-end UI.
 
+Plugin page (English): https://happas.jp/en/slug-free-permalinks/
+Plugin page (Japanese): https://happas.jp/slug-free-permalinks/
+
 Development repository: https://github.com/1008k/slug-free-permalinks
 
-The `dist/` directory is treated as local build output and is not tracked in Git. Build the distributable plugin locally before running Plugin Check, creating release ZIPs, or deploying.
+This plugin is best suited to new sites, sites still defining their permalink policy, or structured-content use cases where slug management is unnecessary.
+
+If your site already has a large number of published posts and established slug based URLs, review the impact carefully before enabling it. Check existing inbound links, search traffic, social shares, and editorial workflow assumptions.
 
 Known limitations:
 
@@ -42,13 +47,16 @@ Known limitations:
 
 == Installation ==
 
-1. Upload the plugin folder to `/wp-content/plugins/`, or install it through the WordPress plugins screen.
-2. Activate the plugin through the `Plugins` screen in WordPress.
-3. Go to `Settings > Slug-Free Permalinks`.
-4. Choose a permalink format.
-5. Check the post types and taxonomies you want to convert to ID based permalinks.
-6. Optionally enable legacy permalink redirects.
-7. Save changes.
+1. In the WordPress admin screen, go to `Plugins > Add New`.
+2. Search for `Slug-Free Permalinks`.
+3. Click `Install Now`, then activate the plugin.
+4. Go to `Settings > Slug-Free Permalinks`.
+5. Choose a permalink format.
+6. Check the post types and taxonomies you want to convert to ID based permalinks.
+7. Optionally enable legacy permalink redirects.
+8. Save changes.
+
+If you prefer manual installation, upload the plugin folder to `/wp-content/plugins/` and activate it from the `Plugins` screen.
 
 == Frequently Asked Questions ==
 
@@ -95,10 +103,13 @@ For example, the plugin keeps using `/post/123/` as the base shape, while Polyla
 
 == Changelog ==
 
+= 1.4.6 =
+
+* Confirm compatibility with WordPress 7.0
+
 = 1.4.5 =
 
-* Refactor internal settings sanitization and Polylang home URL helpers without changing plugin behavior
-* Add WordPress.org plugin icons and settings screen screenshot assets
+* Improve internal permalink handling consistency
 
 = 1.4.4 =
 
