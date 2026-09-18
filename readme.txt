@@ -4,7 +4,7 @@ Tags: permalinks, slugs, custom post types, taxonomy, urls
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.5.1
+Stable tag: 1.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -106,11 +106,24 @@ Yes. The canonical ID-based permalink stays rooted at the site home, and languag
 
 For example, the plugin keeps using `/post/123/` as the base shape, while Polylang style setups can expose `/en/post/123/` and `/en/category/45/`.
 
+= How can I deactivate the plugin without changing regular post URLs? =
+
+When regular posts are enabled, the settings screen shows the equivalent WordPress Custom Structure for the current ID URL format. The displayed value follows the site's current trailing-slash policy.
+
+Copy that value to `Settings > Permalinks` before deactivating the plugin. Slug-Free Permalinks does not change WordPress permalink settings automatically.
+
+Custom post types and taxonomies have their own rewrite settings and need to be checked separately before deactivation.
+
 == Screenshots ==
 
 1. Settings screen for choosing the ID permalink format, target post types, target taxonomies, and optional legacy redirect behavior.
 
 == Changelog ==
+
+= 1.6.0 =
+
+* Add pre-deactivation guidance for preserving regular post ID URLs
+* Reduce rewrite checks and permalink processing overhead
 
 = 1.5.1 =
 
@@ -122,9 +135,5 @@ For example, the plugin keeps using `/post/123/` as the base shape, while Polyla
 * Use registered rewrite slugs for ID-based post type and taxonomy routes
 * Reject conflicting selections that share a rewrite slug
 * Improve rewrite-rule refresh after post type and taxonomy registration
-
-= 1.4.8 =
-
-* Avoid database writes when settings are normalized during public requests
 
 For the complete release history, see the [English changelog](https://happas.jp/en/slug-free-permalinks/).
