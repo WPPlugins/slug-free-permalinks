@@ -3,7 +3,7 @@
  * Plugin Name: Slug-Free Permalinks
  * Plugin URI: https://happas.jp/en/slug-free-permalinks/
  * Description: Use ID-based permalinks for selected post types and taxonomies without managing slugs.
- * Version: 1.6.0
+ * Version: 1.7.0
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Author: Kodo
@@ -25,6 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class PTID_Permalink_Plugin {
 
+	private const PLUGIN_VERSION                = '1.7.0';
 	private const OPTION_NAME                   = 'ptid_permalink_settings';
 	private const MENU_SLUG                     = 'ptid-permalink-settings';
 	private const REWRITE_MARKER                = 'ptid_route=1';
@@ -161,7 +162,7 @@ final class PTID_Permalink_Plugin {
 
 		$post_type_slug = $this->get_post_type_route_slug( $post_context['post_type'] );
 
-		return $this->build_content_permalink( $post_link, $post_type_slug, $post_context['ID'], $this->get_polylang_home_url_for_post( $post_context['ID'] ) );
+		return $this->build_content_permalink( $post_type_slug, $post_context['ID'], $this->get_polylang_home_url_for_post( $post_context['ID'] ) );
 	}
 	/**
 	 * Replaces a term permalink with its configured ID-based form.
@@ -183,7 +184,6 @@ final class PTID_Permalink_Plugin {
 		$taxonomy_slug = $this->get_taxonomy_route_slug( $taxonomy );
 
 		return $this->build_content_permalink(
-			$term_link,
 			$taxonomy_slug,
 			$term->term_id,
 			$this->get_polylang_home_url_for_term( $term->term_id )
@@ -357,11 +357,18 @@ final class PTID_Permalink_Plugin {
 			return;
 		}
 
+		wp_enqueue_style(
+			'slug-free-permalinks-admin',
+			plugins_url( 'assets/admin.css', __FILE__ ),
+			array(),
+			self::PLUGIN_VERSION
+		);
+
 		wp_enqueue_script(
 			'slug-free-permalinks-admin',
 			plugins_url( 'assets/admin.js', __FILE__ ),
 			array(),
-			'1.0.0',
+			self::PLUGIN_VERSION,
 			true
 		);
 	}
@@ -456,7 +463,9 @@ final class PTID_Permalink_Plugin {
 			<?php settings_errors( self::OPTION_NAME ); ?>
 			<p><?php echo esc_html__( 'Checked post types and taxonomies will use the selected ID based permalink format. Clear all checks to disable. Rewrite rules are flushed automatically when settings change.', 'slug-free-permalinks' ); ?></p>
 
-			<form action="options.php" method="post">
+			<div class="ptid-admin-layout">
+				<div class="ptid-admin-main">
+					<form action="options.php" method="post">
 			<?php settings_fields( 'ptid_permalink_settings_group' ); ?>
 				<table class="form-table" role="presentation">
 					<tbody>
@@ -465,20 +474,24 @@ final class PTID_Permalink_Plugin {
 							<td>
 								<select name="<?php echo esc_attr( self::OPTION_NAME ); ?>[structure]">
 									<option value="slash" <?php selected( $settings['structure'], 'slash' ); ?>>
-									<?php echo esc_html( '/post/123/' ); ?>
+									<?php echo esc_html( '/{type}/123/' ); ?>
 									</option>
 									<option value="hyphen" <?php selected( $settings['structure'], 'hyphen' ); ?>>
-									<?php echo esc_html( '/post-123/' ); ?>
+									<?php echo esc_html( '/{type}-123/' ); ?>
 									</option>
 								</select>
+								<p class="description">
+									<?php echo esc_html__( '{type} is replaced with the post type or taxonomy rewrite slug.', 'slug-free-permalinks' ); ?>
+									<?php echo esc_html__( ' Example: /post/123/ or /post-123/.', 'slug-free-permalinks' ); ?>
+								</p>
 							</td>
 						</tr>
 						<tr>
 							<th scope="row"><?php echo esc_html__( 'Target post types', 'slug-free-permalinks' ); ?></th>
 							<td>
-								<fieldset>
+								<fieldset class="ptid-target-list">
 								<?php foreach ( $post_types as $post_type => $object ) : ?>
-										<label style="display:block; margin-bottom:0.5rem;">
+										<label class="ptid-target-list__item">
 											<input
 												name="<?php echo esc_attr( self::OPTION_NAME ); ?>[post_types][]"
 												type="checkbox"
@@ -494,9 +507,9 @@ final class PTID_Permalink_Plugin {
 						<tr>
 							<th scope="row"><?php echo esc_html__( 'Target taxonomies', 'slug-free-permalinks' ); ?></th>
 							<td>
-								<fieldset>
+								<fieldset class="ptid-target-list">
 								<?php foreach ( $taxonomies as $taxonomy => $object ) : ?>
-										<label style="display:block; margin-bottom:0.5rem;">
+										<label class="ptid-target-list__item">
 											<input
 												name="<?php echo esc_attr( self::OPTION_NAME ); ?>[taxonomies][]"
 												type="checkbox"
@@ -526,51 +539,112 @@ final class PTID_Permalink_Plugin {
 					</tbody>
 				</table>
 			<?php submit_button(); ?>
-			</form>
+					</form>
 
 			<?php if ( $post_enabled || $custom_targets_enabled ) : ?>
-				<hr />
-				<h2><?php echo esc_html__( 'Before deactivating', 'slug-free-permalinks' ); ?></h2>
+				<details class="ptid-deactivation-guide">
+					<summary><?php echo esc_html__( 'Before deactivating', 'slug-free-permalinks' ); ?></summary>
+					<div class="ptid-deactivation-guide__body">
+						<?php if ( $post_enabled ) : ?>
+							<p>
+								<?php echo esc_html__( 'To keep the current ID URL format for regular posts, set the following value as the Custom Structure under Settings > Permalinks before deactivating this plugin.', 'slug-free-permalinks' ); ?>
+							</p>
+							<p>
+								<label for="ptid-wordpress-permalink-structure">
+									<strong><?php echo esc_html__( 'WordPress custom structure', 'slug-free-permalinks' ); ?></strong>
+								</label>
+							</p>
+							<p>
+								<input
+									id="ptid-wordpress-permalink-structure"
+									class="regular-text code"
+									type="text"
+									value="<?php echo esc_attr( $wp_permalink_structure ); ?>"
+									readonly
+								/>
+								<button
+									id="ptid-copy-wordpress-permalink-structure"
+									class="button"
+									type="button"
+									data-copy-text="<?php echo esc_attr( $wp_permalink_structure ); ?>"
+								>
+									<?php echo esc_html__( 'Copy', 'slug-free-permalinks' ); ?>
+								</button>
+								<a class="button" href="<?php echo esc_url( admin_url( 'options-permalink.php' ) ); ?>">
+									<?php echo esc_html__( 'Open Permalink Settings', 'slug-free-permalinks' ); ?>
+								</a>
+							</p>
+						<?php endif; ?>
 
-				<?php if ( $post_enabled ) : ?>
-					<p>
-						<?php echo esc_html__( 'To keep the current ID URL format for regular posts, set the following value as the Custom Structure under Settings > Permalinks before deactivating this plugin.', 'slug-free-permalinks' ); ?>
-					</p>
-					<p>
-						<label for="ptid-wordpress-permalink-structure">
-							<strong><?php echo esc_html__( 'WordPress custom structure', 'slug-free-permalinks' ); ?></strong>
-						</label>
-					</p>
-					<p>
-						<input
-							id="ptid-wordpress-permalink-structure"
-							class="regular-text code"
-							type="text"
-							value="<?php echo esc_attr( $wp_permalink_structure ); ?>"
-							readonly
-						/>
-						<button
-							id="ptid-copy-wordpress-permalink-structure"
-							class="button"
-							type="button"
-							data-copy-text="<?php echo esc_attr( $wp_permalink_structure ); ?>"
-						>
-							<?php echo esc_html__( 'Copy', 'slug-free-permalinks' ); ?>
-						</button>
-						<a class="button" href="<?php echo esc_url( admin_url( 'options-permalink.php' ) ); ?>">
-							<?php echo esc_html__( 'Open Permalink Settings', 'slug-free-permalinks' ); ?>
-						</a>
-					</p>
-				<?php endif; ?>
-
-				<?php if ( $custom_targets_enabled ) : ?>
-					<p>
-						<?php echo esc_html__( 'Custom post types and taxonomies are not controlled by the regular WordPress post permalink setting. Check their rewrite settings before deactivating the plugin.', 'slug-free-permalinks' ); ?>
-					</p>
-				<?php endif; ?>
+						<?php if ( $custom_targets_enabled ) : ?>
+							<p>
+								<?php echo esc_html__( 'Custom post types and taxonomies are not controlled by the regular WordPress post permalink setting. Check their rewrite settings before deactivating the plugin.', 'slug-free-permalinks' ); ?>
+							</p>
+						<?php endif; ?>
+					</div>
+				</details>
 			<?php endif; ?>
+				</div>
+
+				<aside class="ptid-admin-sidebar" aria-label="<?php echo esc_attr__( 'Helpful links', 'slug-free-permalinks' ); ?>">
+					<?php echo $this->render_helpful_links(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Markup is escaped in render_helpful_links(). ?>
+				</aside>
+			</div>
 		</div>
 			<?php
+	}
+
+	/**
+	 * Renders helpful links for the plugin settings screen.
+	 *
+	 * @return string Escaped sidebar markup.
+	 */
+	private function render_helpful_links(): string {
+		$locale            = get_user_locale();
+		$official_site_url = 0 === strpos( $locale, 'ja' )
+			? 'https://happas.jp/slug-free-permalinks/'
+			: 'https://happas.jp/en/slug-free-permalinks/';
+
+		$links = array(
+			array(
+				'title'       => __( 'Official site', 'slug-free-permalinks' ),
+				'description' => __( 'See the feature overview, installation steps, FAQ, and recent changes.', 'slug-free-permalinks' ),
+				'url'         => $official_site_url,
+				'label'       => __( 'Visit official site', 'slug-free-permalinks' ),
+			),
+			array(
+				'title'       => __( 'Introduction article', 'slug-free-permalinks' ),
+				'description' => __( 'Read why the plugin uses ID-based URLs and how the design works.', 'slug-free-permalinks' ),
+				'url'         => 'https://happas.jp/blog/post/84/',
+				'label'       => __( 'Read article', 'slug-free-permalinks' ),
+			),
+			array(
+				'title'       => __( 'Share feedback', 'slug-free-permalinks' ),
+				'description' => __( 'If the plugin helps your site, feedback on WordPress.org is appreciated.', 'slug-free-permalinks' ),
+				'url'         => 'https://wordpress.org/support/plugin/slug-free-permalinks/reviews/',
+				'label'       => __( 'Open reviews', 'slug-free-permalinks' ),
+			),
+		);
+
+		$markup = '<section class="ptid-side-card">';
+
+		foreach ( $links as $index => $link ) {
+			if ( 0 < $index ) {
+				$markup .= '<hr class="ptid-side-card__divider">';
+			}
+
+			$markup .= sprintf(
+				'<div class="ptid-side-card__section"><h2>%1$s</h2><p>%2$s</p><p><a class="button button-secondary" href="%3$s" target="_blank" rel="noopener noreferrer">%4$s</a></p></div>',
+				esc_html( $link['title'] ),
+				esc_html( $link['description'] ),
+				esc_url( $link['url'] ),
+				esc_html( $link['label'] )
+			);
+		}
+
+		$markup .= '</section>';
+
+		return $markup;
 	}
 
 	/**
@@ -970,15 +1044,14 @@ final class PTID_Permalink_Plugin {
 	}
 
 	/**
-	 * Builds an ID-based permalink while preserving language and path context.
+	 * Builds an ID-based permalink from the site or language home URL.
 	 *
-	 * @param string $existing_url      Existing content URL.
 	 * @param string $slug              Content type slug.
 	 * @param int    $id                Content object ID.
 	 * @param string $language_home_url Optional language home URL.
 	 * @return string ID-based content permalink.
 	 */
-	private function build_content_permalink( string $existing_url, string $slug, int $id, string $language_home_url = '' ): string {
+	private function build_content_permalink( string $slug, int $id, string $language_home_url = '' ): string {
 		$relative_id_path = user_trailingslashit( $this->build_id_path( $slug, $id ) );
 
 		if ( '' !== $language_home_url ) {
@@ -988,96 +1061,7 @@ final class PTID_Permalink_Plugin {
 			}
 		}
 
-		$prefix = $this->get_existing_url_prefix( $existing_url, $slug );
-		if ( '' !== $prefix ) {
-			return home_url( $prefix . '/' . $relative_id_path );
-		}
-
 		return home_url( $relative_id_path );
-	}
-
-	/**
-	 * Extracts path prefixes from an existing content URL.
-	 *
-	 * The final path segment is treated as the existing content slug. A
-	 * preceding segment matching the content type is also treated as the
-	 * canonical content base, while any earlier segments are preserved as a
-	 * prefix. Query-style WordPress permalinks use every path segment as the
-	 * prefix. The site's own home path is excluded from the result.
-	 *
-	 * @param string $existing_url Existing content URL.
-	 * @param string $slug         Content type slug.
-	 * @return string Relative path prefix, or an empty string.
-	 */
-	private function get_existing_url_prefix( string $existing_url, string $slug ): string {
-		$existing_parts = wp_parse_url( $existing_url );
-		$home_parts     = wp_parse_url( home_url( '/' ) );
-
-		if ( ! is_array( $existing_parts ) || ! is_array( $home_parts ) ) {
-			return '';
-		}
-
-		$existing_host = isset( $existing_parts['host'] ) ? strtolower( (string) $existing_parts['host'] ) : '';
-		$home_host     = isset( $home_parts['host'] ) ? strtolower( (string) $home_parts['host'] ) : '';
-		if ( '' !== $existing_host && '' !== $home_host && $existing_host !== $home_host ) {
-			return '';
-		}
-
-		$existing_path = trim( isset( $existing_parts['path'] ) ? (string) $existing_parts['path'] : '', '/' );
-		$home_path     = trim( isset( $home_parts['path'] ) ? (string) $home_parts['path'] : '', '/' );
-
-		if ( '' !== $home_path ) {
-			if ( $existing_path === $home_path ) {
-				$existing_path = '';
-			} elseif ( 0 === strpos( $existing_path, $home_path . '/' ) ) {
-				$existing_path = substr( $existing_path, strlen( $home_path ) + 1 );
-			} else {
-				return '';
-			}
-		}
-
-		$segments = array_values(
-			array_filter(
-				explode( '/', $existing_path ),
-				static function ( $segment ): bool {
-					return '' !== $segment;
-				}
-			)
-		);
-
-		$query_args = array();
-		if ( isset( $existing_parts['query'] ) && '' !== (string) $existing_parts['query'] ) {
-			parse_str( (string) $existing_parts['query'], $query_args );
-		}
-
-		foreach ( array( 'p', 'page_id', 'post_type', 'name', 'attachment_id', 'cat', 'tag', 'tag_id', 'taxonomy', 'term' ) as $routing_query_var ) {
-			if ( array_key_exists( $routing_query_var, $query_args ) ) {
-				return implode( '/', $segments );
-			}
-		}
-
-		if ( count( $segments ) < 2 ) {
-			return '';
-		}
-
-		array_pop( $segments );
-
-		$slug_segments = array_values(
-			array_filter(
-				explode( '/', trim( $slug, '/' ) ),
-				static function ( $segment ): bool {
-					return '' !== $segment;
-				}
-			)
-		);
-		$slug_length   = count( $slug_segments );
-		$segment_count = count( $segments );
-
-		if ( 0 < $slug_length && $segment_count >= $slug_length && array_slice( $segments, -$slug_length ) === $slug_segments ) {
-			$segments = array_slice( $segments, 0, $segment_count - $slug_length );
-		}
-
-		return implode( '/', $segments );
 	}
 
 	/**
@@ -1308,6 +1292,78 @@ final class PTID_Permalink_Plugin {
 	}
 
 	/**
+	 * Returns path prefixes that Polylang exposes through language home URLs.
+	 *
+	 * Query-based and domain-based language modes do not need an additional
+	 * rewrite path unless the language home URL also contains a path prefix.
+	 *
+	 * @return array Language path prefixes relative to the WordPress home path.
+	 */
+	private function get_polylang_rewrite_prefixes(): array {
+		if ( ! function_exists( 'pll_languages_list' ) || ! function_exists( 'pll_home_url' ) ) {
+			return array();
+		}
+
+		$languages  = pll_languages_list( array( 'fields' => 'slug' ) );
+		$home_parts = wp_parse_url( (string) get_option( 'home' ) );
+
+		if ( ! is_array( $languages ) || ! is_array( $home_parts ) ) {
+			return array();
+		}
+
+		$home_path = trim( isset( $home_parts['path'] ) ? (string) $home_parts['path'] : '', '/' );
+		$prefixes  = array();
+
+		foreach ( $languages as $language ) {
+			if ( ! is_string( $language ) || '' === $language ) {
+				continue;
+			}
+
+			$language_home_url = pll_home_url( $language );
+			if ( ! is_string( $language_home_url ) || '' === $language_home_url ) {
+				continue;
+			}
+
+			$language_parts = wp_parse_url( $language_home_url );
+			if ( ! is_array( $language_parts ) ) {
+				continue;
+			}
+
+			$language_path = trim( isset( $language_parts['path'] ) ? (string) $language_parts['path'] : '', '/' );
+
+			if ( $language_path === $home_path ) {
+				continue;
+			}
+
+			if ( '' !== $home_path ) {
+				if ( 0 !== strpos( $language_path, $home_path . '/' ) ) {
+					continue;
+				}
+
+				$language_path = substr( $language_path, strlen( $home_path ) + 1 );
+			}
+
+			if ( '' !== $language_path ) {
+				$prefixes[] = $language_path;
+			}
+		}
+
+		$prefixes = array_values( array_unique( $prefixes ) );
+		sort( $prefixes );
+
+		return $prefixes;
+	}
+
+	/**
+	 * Returns the path prefixes accepted by this plugin's rewrite rules.
+	 *
+	 * @return array Relative path prefixes. The empty string is the base route.
+	 */
+	private function get_rewrite_path_prefixes(): array {
+		return array_merge( array( '' ), $this->get_polylang_rewrite_prefixes() );
+	}
+
+	/**
 	 * Registers rewrite rules for configured content types.
 	 *
 	 * @param string $structure  Permalink structure name.
@@ -1322,25 +1378,31 @@ final class PTID_Permalink_Plugin {
 			return;
 		}
 
-		$separator      = 'hyphen' === $structure ? '-' : '/';
-		$prefix_pattern = '^(?:[^/]+/)*';
+		$separator = 'hyphen' === $structure ? '-' : '/';
 
-		foreach ( $post_types as $post_type ) {
-			$route_slug = preg_quote( $this->get_post_type_route_slug( $post_type ), '#' );
-			add_rewrite_rule(
-				$prefix_pattern . $route_slug . $separator . '([0-9]+)/?$',
-				'index.php?post_type=' . $post_type . '&p=$matches[1]&' . self::REWRITE_MARKER,
-				'top'
-			);
-		}
+		foreach ( $this->get_rewrite_path_prefixes() as $path_prefix ) {
+			$prefix_pattern = '^';
+			if ( '' !== $path_prefix ) {
+				$prefix_pattern .= preg_quote( trim( $path_prefix, '/' ), '#' ) . '/';
+			}
 
-		foreach ( $taxonomies as $taxonomy ) {
-			$route_slug = preg_quote( $this->get_taxonomy_route_slug( $taxonomy ), '#' );
-			add_rewrite_rule(
-				$prefix_pattern . $route_slug . $separator . '([0-9]+)/?$',
-				'index.php?ptid_taxonomy=' . $taxonomy . '&ptid_term_id=$matches[1]&' . self::REWRITE_MARKER,
-				'top'
-			);
+			foreach ( $post_types as $post_type ) {
+				$route_slug = preg_quote( $this->get_post_type_route_slug( $post_type ), '#' );
+				add_rewrite_rule(
+					$prefix_pattern . $route_slug . $separator . '([0-9]+)/?$',
+					'index.php?post_type=' . $post_type . '&p=$matches[1]&' . self::REWRITE_MARKER,
+					'top'
+				);
+			}
+
+			foreach ( $taxonomies as $taxonomy ) {
+				$route_slug = preg_quote( $this->get_taxonomy_route_slug( $taxonomy ), '#' );
+				add_rewrite_rule(
+					$prefix_pattern . $route_slug . $separator . '([0-9]+)/?$',
+					'index.php?ptid_taxonomy=' . $taxonomy . '&ptid_term_id=$matches[1]&' . self::REWRITE_MARKER,
+					'top'
+				);
+			}
 		}
 	}
 
@@ -1389,6 +1451,7 @@ final class PTID_Permalink_Plugin {
 				'enabled'         => $enabled,
 				'post_routes'     => $post_routes,
 				'taxonomy_routes' => $taxonomy_routes,
+				'path_prefixes'   => $this->get_rewrite_path_prefixes(),
 			)
 		);
 	}
